@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/hairyhenderson/sagemcom_fast_exporter/compare/v0.7.0...v0.7.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **gomod:** update opentelemetry-go monorepo to v1.48.0 ([#294](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/294)) ([b2855db](https://github.com/hairyhenderson/sagemcom_fast_exporter/commit/b2855db1bb925d368e65a16a66d8e56d7fdad207))
+
 ## [0.7.0](https://github.com/hairyhenderson/sagemcom_fast_exporter/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 
