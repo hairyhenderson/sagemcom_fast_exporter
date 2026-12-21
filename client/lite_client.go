@@ -103,21 +103,21 @@ func (c *LiteClient) GetDevice(ctx context.Context) (*DeviceResponse, error) {
 					return nil, fmt.Errorf("failed to decode %s: %w", cb.XPath, err)
 				}
 			case xpathWiFi:
-				err = json.Unmarshal(value, &d)
+				err = json.Unmarshal(value, &d, lenientNumbers)
 				if err != nil {
 					return nil, fmt.Errorf("failed to decode %s: %w", cb.XPath, err)
 				}
 
 				deviceInfo.Device.WiFi = d.WiFi
 			case xpathEthernet:
-				err = json.Unmarshal(value, &d)
+				err = json.Unmarshal(value, &d, lenientNumbers)
 				if err != nil {
 					return nil, fmt.Errorf("failed to decode %s: %w", cb.XPath, err)
 				}
 
 				deviceInfo.Device.Ethernet = d.Ethernet
 			case xpathOptical:
-				err = json.Unmarshal(value, &d)
+				err = json.Unmarshal(value, &d, lenientNumbers)
 				if err != nil {
 					return nil, fmt.Errorf("failed to decode %s: %w", cb.XPath, err)
 				}

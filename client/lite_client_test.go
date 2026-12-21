@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -117,6 +118,83 @@ func TestLiteClientGetDevice(t *testing.T) {
 
 	if len(device.Optical.Interfaces) != 1 {
 		t.Errorf("Optical Interfaces are missing")
+	}
+}
+
+// TestGetDeviceMixedNumbers tests that both scrapers decode numbers whether
+// they're sent as JSON numbers or as strings. The F5688 mixes the two (see
+// #287). This mixes them more widely than that device has been seen to.
+func TestGetDeviceMixedNumbers(t *testing.T) {
+	t.Parallel()
+
+	const (
+		info = `"DeviceInfo": {"UpTime": "1", "RebootStatus": "2", "CrashHistory": {"NumberOfCrash": "3"}}`
+		wifi = `"WiFi": {
+			"AccessPoints": [{"ACs": [{"Stats": {"BytesSent": 4, "BytesReceived": "5"}}]}],
+			"Radios": [{"MaxBitRate": "6"}],
+			"SSIDs": [{"Stats": {"BytesSent": 7, "BytesReceived": "8", "PacketsSent": ""}}]
+		}`
+		ethernet = `"Ethernet": {"Interfaces": [{"Stats": {"BytesSent": 9, "ErrorsReceived": "10"}}]}`
+		optical  = `"Optical": {"Interfaces": [{"Stats": {"BytesSent": 11, "ErrorsReceived": "12"}}]}`
+	)
+
+	action := func(xpath, value string) string {
+		return fmt.Sprintf(`{"callbacks": [{
+			"result": {"description": "XMO_NO_ERR"}, "xpath": %q, "parameters": {"value": {%s}}
+		}]}`, xpath, value)
+	}
+	reply := func(actions ...string) string {
+		return `{"reply": {"actions": [` + strings.Join(actions, ",") + `]}}`
+	}
+
+	scrapers := map[string]Scraper{
+		"lite": createLiteClientToTestServer(t, reply(
+			action(xpathDeviceInfo, info), action(xpathWiFi, wifi),
+			action(xpathEthernet, ethernet), action(xpathOptical, optical),
+		)),
+		"standard": createLiteClientToTestServer(t, reply(
+			action("Device", `"Device": {`+strings.Join([]string{info, wifi, ethernet, optical}, ",")+`}`),
+		)).client,
+	}
+
+	for name, s := range scrapers {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			result, err := s.GetDevice(t.Context())
+			if err != nil {
+				t.Fatalf("GetDevice failed: %v", err)
+			}
+
+			d := result.Device
+			ac := d.WiFi.AccessPoints[0].ACs[0].Stats
+			ssid := d.WiFi.SSIDs[0].Stats
+			eth := d.Ethernet.Interfaces[0].Stats
+			opt := d.Optical.Interfaces[0].Stats
+
+			got := fmt.Sprint(
+				d.DeviceInfo.UpTime, d.DeviceInfo.RebootStatus, d.DeviceInfo.CrashHistory.NumberOfCrash,
+				" ", ac.BytesSent, " ", ac.BytesReceived, " ", d.WiFi.Radios[0].MaxBitRate/1024/1024,
+				ssid.BytesSent, ssid.BytesReceived, ssid.PacketsSent,
+				eth.BytesSent, eth.ErrorsReceived, opt.BytesSent, opt.ErrorsReceived,
+			)
+			if want := "1 2 3 4 5 6 7 8 0 9 10 11 12"; got != want {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// TestLenientNumbersInvalid tests that values which don't fit the field are
+// still rejected, rather than being silently decoded as something else.
+func TestLenientNumbersInvalid(t *testing.T) {
+	t.Parallel()
+
+	for _, in := range []string{`"abc"`, `" 1"`, `1.5`, `true`, `9223372036854775808`, `"9223372036854775808"`} {
+		var v int64
+		if err := json.Unmarshal([]byte(in), &v, lenientNumbers); err == nil {
+			t.Errorf("decoding %s: want error, got %d", in, v)
+		}
 	}
 }
 
