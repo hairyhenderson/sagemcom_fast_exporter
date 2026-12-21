@@ -108,7 +108,6 @@ type opticalMetrics struct {
 	errorsRx         *typedDesc
 
 	// other metrics
-	// TODO: what unit is this? thousands of degree celsius?
 	temperature *typedDesc
 
 	upperOpticalThreshold       *typedDesc
@@ -287,16 +286,16 @@ func initOpticalMetrics(ns string) opticalMetrics {
 
 		temperature: ifaceGauge("temperature_degrees_celsius", "Temperature of this interface"),
 
-		upperOpticalThreshold: ifaceGauge("upper_optical_threshold", "Upper optical threshold of this interface"),
+		upperOpticalThreshold: ifaceGauge("upper_optical_threshold", "Upper optical threshold of this interface (dBm)"),
 		upperTransmitPowerThreshold: ifaceGauge("upper_transmit_power_threshold",
-			"Upper transmit power threshold of this interface"),
+			"Upper transmit power threshold of this interface (dBm)"),
 		voltage:            ifaceGauge("voltage_volts", "Voltage of this interface (volts)"),
 		opticalSignalLevel: ifaceGauge("signal_level_dbm", "Optical signal level of this interface (dBm)"),
 		lastChange:         ifaceGauge("last_change_timestamp", "Last change of this interface"),
 		lowerOpticalThreshold: ifaceGauge("lower_optical_threshold",
-			"Lower optical threshold of this interface"),
+			"Lower optical threshold of this interface (dBm)"),
 		lowerTransmitPowerThreshold: ifaceGauge("lower_transmit_power_threshold",
-			"Lower transmit power threshold of this interface"),
+			"Lower transmit power threshold of this interface (dBm)"),
 		biasCurrent: ifaceGauge("bias_current", "Bias current of this interface (mA)"),
 
 		info: &typedDesc{
@@ -715,22 +714,22 @@ func (c *collector) updateOptical(ch chan<- prometheus.Metric, iface client.Opti
 
 	ch <- recordNum(m.errorsRx, iface.Stats.ErrorsReceived, labelValues...)
 
-	// other metrics
-	ch <- recordNum(m.temperature, iface.Temperature, labelValues...)
+	// other metrics - reported in thousandths, except for voltage (microvolts)
+	ch <- recordNum(m.temperature, float64(iface.Temperature)/1000, labelValues...)
 
-	ch <- recordNum(m.upperOpticalThreshold, iface.UpperOpticalThreshold, labelValues...)
+	ch <- recordNum(m.upperOpticalThreshold, float64(iface.UpperOpticalThreshold)/1000, labelValues...)
 
-	ch <- recordNum(m.lowerOpticalThreshold, iface.LowerOpticalThreshold, labelValues...)
+	ch <- recordNum(m.lowerOpticalThreshold, float64(iface.LowerOpticalThreshold)/1000, labelValues...)
 
-	ch <- recordNum(m.upperTransmitPowerThreshold, iface.UpperTransmitPowerThreshold, labelValues...)
+	ch <- recordNum(m.upperTransmitPowerThreshold, float64(iface.UpperTransmitPowerThreshold)/1000, labelValues...)
 
-	ch <- recordNum(m.lowerTransmitPowerThreshold, iface.LowerTransmitPowerThreshold, labelValues...)
+	ch <- recordNum(m.lowerTransmitPowerThreshold, float64(iface.LowerTransmitPowerThreshold)/1000, labelValues...)
 
-	ch <- recordNum(m.opticalSignalLevel, iface.OpticalSignalLevel, labelValues...)
+	ch <- recordNum(m.opticalSignalLevel, float64(iface.OpticalSignalLevel)/1000, labelValues...)
 
-	ch <- recordNum(m.voltage, iface.Voltage, labelValues...)
+	ch <- recordNum(m.voltage, float64(iface.Voltage)/1e6, labelValues...)
 
-	ch <- recordNum(m.biasCurrent, iface.BIASCurrent, labelValues...)
+	ch <- recordNum(m.biasCurrent, float64(iface.BIASCurrent)/1000, labelValues...)
 
 	ch <- recordNum(m.lastChange, iface.LastChange, labelValues...)
 

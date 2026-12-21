@@ -14,6 +14,7 @@ import (
 type fakeScraper struct {
 	deviceErr   error
 	resourceErr error
+	device      client.Device
 }
 
 func (f fakeScraper) GetDevice(_ context.Context) (*client.DeviceResponse, error) {
@@ -21,7 +22,7 @@ func (f fakeScraper) GetDevice(_ context.Context) (*client.DeviceResponse, error
 		return nil, f.deviceErr
 	}
 
-	return &client.DeviceResponse{}, nil
+	return &client.DeviceResponse{Device: f.device}, nil
 }
 
 func (f fakeScraper) GetResourceUsage(_ context.Context) (*client.ResourceUsage, error) {
@@ -126,6 +127,50 @@ func TestCollect_Success(t *testing.T) {
 	for _, want := range []string{"sagemcom_fast_sys", "sagemcom_fast_resources"} {
 		if !anyContains(names, want) {
 			t.Errorf("expected %s metrics: %v", want, names)
+		}
+	}
+}
+
+func TestCollect_OpticalUnits(t *testing.T) {
+	t.Parallel()
+
+	s := fakeScraper{}
+	s.device.Optical.Interfaces = []client.OpticalInterface{{
+		Temperature:                 36421,
+		OpticalSignalLevel:          -14509,
+		LowerOpticalThreshold:       -127500,
+		UpperOpticalThreshold:       -127500,
+		LowerTransmitPowerThreshold: -63500,
+		UpperTransmitPowerThreshold: -63500,
+		Voltage:                     3292000,
+		BIASCurrent:                 12318,
+	}}
+
+	reg := prometheus.NewPedanticRegistry()
+	reg.MustRegister(New(t.Context(), s, &fakeObserver{}))
+
+	mfs, err := reg.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]float64{}
+	for _, mf := range mfs {
+		got[mf.GetName()] = mf.GetMetric()[0].GetGauge().GetValue()
+	}
+
+	for name, want := range map[string]float64{
+		"temperature_degrees_celsius":    36.421,
+		"signal_level_dbm":               -14.509,
+		"lower_optical_threshold":        -127.5,
+		"upper_optical_threshold":        -127.5,
+		"lower_transmit_power_threshold": -63.5,
+		"upper_transmit_power_threshold": -63.5,
+		"voltage_volts":                  3.292,
+		"bias_current":                   12.318,
+	} {
+		if v := got["sagemcom_fast_optical_"+name]; v != want {
+			t.Errorf("%s = %v, want %v", name, v, want)
 		}
 	}
 }
