@@ -2898,7 +2898,7 @@ func (r *Radio) UnmarshalJSON(data []byte) error {
 		alias: (*alias)(r),
 	}
 
-	if err := json.Unmarshal(data, &aux); err != nil {
+	if err := json.Unmarshal(data, &aux, lenientNumbers); err != nil {
 		return err
 	}
 
@@ -2965,6 +2965,40 @@ type SSID struct {
 	ResetStats     bool `json:"ResetStats,omitempty"`
 }
 
+// lenientNumbers decodes numbers whether they're encoded as a JSON number or as
+// a string, whichever way the field is declared. Some firmware (such as the
+// F5688's) isn't consistent about which one it sends, even for the same field.
+//
+// Options aren't passed on to UnmarshalJSON methods, so those that decode
+// numbers need to use this too.
+//
+//nolint:gochecknoglobals
+var lenientNumbers = json.WithUnmarshalers(json.JoinUnmarshalers(
+	json.UnmarshalFunc(unmarshalNumber[int]),
+	json.UnmarshalFunc(unmarshalNumber[int64]),
+	json.UnmarshalFunc(unmarshalNumber[float64]),
+	json.UnmarshalFromFunc(func(dec *jsontext.Decoder, v *string) error {
+		if dec.PeekKind() != '0' {
+			return errors.ErrUnsupported // not a number, decode as usual
+		}
+
+		b, err := dec.ReadValue()
+		*v = string(b)
+
+		return err
+	}),
+))
+
+func unmarshalNumber[T int | int64 | float64](b []byte, v *T) error {
+	if string(b) == `""` {
+		*v = 0
+
+		return nil
+	}
+
+	return json.Unmarshal(b, v, json.StringifyNumbers(b[0] == '"'))
+}
+
 // DeviceResponse represents the full response from the router from the getValue
 // method
 type DeviceResponse struct {
@@ -3016,7 +3050,7 @@ func (d *DeviceInfo) UnmarshalJSON(b []byte) error {
 	}{
 		alias: (*alias)(d),
 	}
-	if err := json.Unmarshal(b, &aux); err != nil {
+	if err := json.Unmarshal(b, &aux, lenientNumbers); err != nil {
 		return err
 	}
 
@@ -3092,7 +3126,7 @@ func (c *CrashHistory) UnmarshalJSON(b []byte) error {
 	}{
 		alias: (*alias)(c),
 	}
-	if err := json.Unmarshal(b, &aux); err != nil {
+	if err := json.Unmarshal(b, &aux, lenientNumbers); err != nil {
 		return err
 	}
 

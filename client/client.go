@@ -525,7 +525,7 @@ func (c *client) GetValue(ctx context.Context, xpath string) (*DeviceResponse, e
 		// now we need to convert the value to a *valueResponse
 		vr := DeviceResponse{}
 
-		err = json.Unmarshal(value, &vr)
+		err = json.Unmarshal(value, &vr, lenientNumbers)
 		if err != nil {
 			return nil, fmt.Errorf("unmarshal value: %w", err)
 		}
