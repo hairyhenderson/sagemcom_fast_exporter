@@ -288,7 +288,8 @@ func setupTracing(ctx context.Context, serviceName string) (closer func(context.
 
 	res, err := traceResource(ctx, serviceName)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create resource: %w", err)
+		// not fatal: res still has everything that could be detected
+		logger.WarnContext(ctx, "some trace resource attributes are missing", slog.Any("err", err))
 	}
 
 	tp := sdktrace.NewTracerProvider(
