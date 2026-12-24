@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.0](https://github.com/hairyhenderson/sagemcom_fast_exporter/compare/v0.7.0...v0.8.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **collector:** scale optical metrics to the units they're named for ([#307](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/307))
+
+### Bug Fixes
+
+* **client:** accept numbers sent as either JSON numbers or strings ([#304](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/304)) ([7e9ad8d](https://github.com/hairyhenderson/sagemcom_fast_exporter/commit/7e9ad8ddd9b572839211f85852fcf5d8342564d7)), refs [#287](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/287)
+* **collector:** scale optical metrics to the units they're named for ([#307](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/307)) ([fc7143c](https://github.com/hairyhenderson/sagemcom_fast_exporter/commit/fc7143c9ab08e8f5784211eea861653ceac86bd6)), refs [#305](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/305)
+* **gomod:** update opentelemetry-go monorepo to v1.48.0 ([#294](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/294)) ([b2855db](https://github.com/hairyhenderson/sagemcom_fast_exporter/commit/b2855db1bb925d368e65a16a66d8e56d7fdad207))
+* **gomod:** update opentelemetry-go-contrib monorepo to v0.73.0 ([#297](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/297)) ([7fbab7f](https://github.com/hairyhenderson/sagemcom_fast_exporter/commit/7fbab7faa7346e8c5f036db62d7ac9ccd9f6bd61))
+* start up when trace resource detection is incomplete ([#306](https://github.com/hairyhenderson/sagemcom_fast_exporter/issues/306)) ([54561ba](https://github.com/hairyhenderson/sagemcom_fast_exporter/commit/54561ba2b7aa5e6a4dae1ec41d46c53de73d1832))
+
 ## [0.7.0](https://github.com/hairyhenderson/sagemcom_fast_exporter/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 
